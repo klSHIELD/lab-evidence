@@ -1,4 +1,4 @@
-function labExpression(raw){
+function labExpression(raw,columns=0){
  const text=raw.trim().replaceAll('×','*').replaceAll('÷','/').replaceAll('−','-').replaceAll('²','^2').replaceAll('π','pi').toLowerCase()
  if(!text||text.length>120)throw Error('请填写 1–120 字的公式')
  const tokens=text.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z]+|[^\s]/g)||[]
@@ -8,6 +8,11 @@ function labExpression(raw){
  function atom(){
   if(eat('(')){const f=sum();if(!eat(')'))throw Error('缺少右括号');return f}
   const t=tokens[i++]
+  if(columns&&/^[a-z]{1,2}$/.test(t)&&t!=='pi'&&!(t==='ln'&&tokens[i]==='(')){
+   const idx=[...t].reduce((n,c)=>n*26+c.charCodeAt(0)-96,0)-1
+   if(idx>=columns)throw Error('无法引用尚不存在的列 '+t.toUpperCase())
+   return row=>gridNumber(row[idx])
+  }
   if(t==='x')return (x,y)=>x
   if(t==='y')return (x,y)=>y
   if(t==='pi')return ()=>Math.PI

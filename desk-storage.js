@@ -32,7 +32,7 @@ function deskSnapshot(all,selected){
  const groups=selected?[{jobs:selected}]:deskGroups.filter(g=>g.run.isConnected&&(all||g.persist)).reverse()
  if(!groups.length)return null
  return {format:'labdesk-1',name:projectTitle.value.trim()||$('name').value,style:styleIds.map(id=>readDeskField($(id))),archives:groups.map(g=>g.archive||null),groups:groups.map(g=>g.jobs.map(j=>({
-  name:j.name,cols:j.cols,rows:j.rows,start:j.start,header:j.header,title:j.title,edits:j.edits,layout:j.layout,
+  gridBook:j.gridBook,name:j.name,cols:j.cols,rows:j.rows,start:j.start,header:j.header,title:j.title,edits:j.edits,layout:j.layout,
   x:j.x?.selectedIndex,y:j.y?.selectedIndex,mode:j.mode?.value,weighting:j.weighting?.value,useMean:!!j.useMean,meanPending:!!j.meanPending,fitType:j.method?.value,report:j.report?.selectedOptions[0]?.text,
   comparison:j.compare?{method:j.compare.method.selectedIndex,target:j.compare.target.selectedIndex,selected:j.compare.checks.map(c=>c.checked),computed:!!j.comparison}:null,
   stats:[...j.stats.box.querySelectorAll('input,select')].map(readDeskField),
@@ -61,6 +61,7 @@ function validateDesk(d){
    cells+=j.rows.length*j.cols.length
    if(cells>1e6||![j.cols,...j.rows].every(row=>Array.isArray(row)&&row.length<=j.cols.length&&row.every(c=>typeof c==='string')))invalid()
    if(j.cols.length>1&&![j.x,j.y].every(k=>Number.isInteger(k)&&k>=0&&k<j.cols.length))invalid()
+   if(j.gridBook!==undefined&&!gridBookValid(j.gridBook,j))invalid()
    if(j.edits!==undefined&&!validEdits(j))invalid()
    const ranges=j.layout?.ranges
    if(ranges!==undefined&&(!Array.isArray(ranges)||ranges.length!==j.rows.length||!ranges.every((r,i)=>Array.isArray(r)&&r.length===2&&r.every(Number.isInteger)&&r[0]>=1&&r[1]>=r[0]&&r[1]<=30000&&(!i||r[0]===ranges[i-1][1]+1))))invalid()
@@ -83,6 +84,7 @@ function restoreTables(d,persist){
    for(const entry of group){
     studyTable(entry.name,entry.header?[entry.cols,...entry.rows]:entry.rows,reports.filter(f=>f.name!==entry.name),jobs,entry.start-Number(entry.header),entry.header)
     const j=jobs.at(-1)
+    j.gridBook=entry.gridBook
     j.edits=(entry.edits||[]).slice()
     j.layout=entry.layout
     showLineRanges(j)

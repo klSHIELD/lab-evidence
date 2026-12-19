@@ -251,7 +251,7 @@ function presentImport(run,last,archive,files){
  const axes=jobs.filter(t=>t.cols.length>2&&t.mode?.value==='通用数据')
  const chooseAxes=axes.length>0
  const other=waiting.filter(t=>!axes.includes(t))
- if(chooseAxes)text+=axes.length>1?'\n切换表名可分别选列，选好后一起分析。':'\n请选两列，看看它们之间的关系。'
+ if(chooseAxes)text+=axes.length>1?'\n切换表名可分别选列，选好后一起分析。':'\n打开多列工作区同时比较多组数据，或选择两列单独分析。'
  if(other.length)text+='\n'+other.length+' 张表需要确认。'+(other[0].mode.value==='伏安法'?'请确认电流和电压单位。':other[0].out.textContent.slice(0,110))
  else if(!chooseAxes&&jobs.length===1&&ready.length)text+='\n我会用 '+j.cols[j.x.value]+' 和 '+j.cols[j.y.value]+' 计算并绘图。'
  const warnings=nodes.filter(n=>/跳过|失败|无法|限制|超过|异常路径|未导入|含公式/.test(n.firstChild?.textContent||''))
@@ -326,6 +326,18 @@ function presentImport(run,last,archive,files){
   }
  }
  if(chooseAxes)chatAxes(run,axes,primary,answer)
+ if(jobs.some(t=>t.cols.length>2)){
+  const tables=jobs.filter(t=>t.cols.length>2)
+  const open=action('多列工作区',()=>openGridLab(tables[pick?.selectedIndex||0]))
+  let pick
+  if(tables.length>1){
+   pick=el('select','',answer);pick.ariaLabel='多列工作表'
+   tables.forEach(t=>pick.add(new Option(t.name)))
+   open.before(pick)
+  }
+  open.className='mwOpen'
+  if(chooseAxes){primary.before(open);if(pick)open.before(pick)}
+ }
  if(auto){
   primary.remove()
   run.autoPreview=()=>{

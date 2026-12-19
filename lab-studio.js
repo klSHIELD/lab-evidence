@@ -134,6 +134,7 @@
  const heading=add(studio,'div','','studioHead'),pick=add(heading,'select')
  pick.ariaLabel='当前分析表'
  const mode=add(heading,'small')
+ act(heading,'多列工作区',()=>openGridLab(current?.job),'mwLaunch')
  const assistant=act(heading,'收起助手',()=>{body.classList.toggle('hideAssistant');sync()})
  const tabs=add(studio,'div','','studioTabs'),mainPanel=add(studio,'div','','studioMain')
  const helper=add($('assistant'),'div','','studioHelper')
@@ -478,6 +479,14 @@
    return
   }
   const restored=latestBatch
+  if(restored!==prior&&restored?.isConnected){
+   const books=deskGroups.filter(g=>g.run.isConnected).flatMap(g=>g.jobs).filter(j=>j.gridBook)
+   if(books.length){
+    const msg=say('已恢复多列工作区，可查看已保存的图表与分析方案。')
+    for(const j of books)act(msg,'打开 '+j.name,()=>openGridLab(j),'mwRestored')
+    if(!restored.jobs.some(j=>fitReady(j))){closeDesk.click();openGridLab(books[0]);return}
+   }
+  }
   if(restored!==prior&&restored?.isConnected&&restored.jobs.some(j=>fitReady(j))){
    $('name').value=$('name').value.replace(/^(自动恢复 · )+/,'')
    $('experiment').textContent=$('name').value
