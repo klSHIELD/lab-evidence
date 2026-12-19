@@ -1,0 +1,64 @@
+/* Indigo workspace */
+body{--accent:#5046cf;--deep:#39349c;--ink:#20233d;--muted:#626984;--edge:#dfe2f0;--tint:#edecff;--surface:#fffefa;--base:#f7f8ff;accent-color:var(--accent);color:var(--ink)}
+body.dark{filter:none;color-scheme:dark;--accent:#a6a1ff;--deep:#cbc8ff;--ink:#eeedff;--muted:#adb2ce;--edge:#363951;--tint:#34335e;--surface:#202238;--base:#17192b}
+body.dark svg{filter:none}
+body,main,#canvas,#prefTabs,#live,#photoView{background:var(--base);color:var(--ink)}
+header{background:#e9edfa;border-color:#dce1f1;color:var(--ink)}
+.dark header{background:#131527;border-color:var(--edge)}
+#topbar{background:var(--surface);border-color:var(--edge)}
+#room{background:radial-gradient(ellipse at 72% 23%,#f2ecff 0,transparent 53%),radial-gradient(ellipse at 30% 58%,#e6efff 0,transparent 57%),#f9faff}
+.dark #room{background:radial-gradient(ellipse at 60% 40%,#28274a,transparent 70%),var(--base)}
+.brand svg,#welcome svg,#toolbar .primary,button.primary,header #newChat{background:linear-gradient(130deg,#485ee6,#6740c8);color:white;box-shadow:0 5px 14px #4940b323}
+#welcome svg{width:59px;height:59px;border-radius:20px;box-shadow:0 9px 24px #5345c537}
+#welcome h1{color:var(--ink);letter-spacing:.01em}
+header button,#foot button,header #mobileTransfer,#collapse svg,#tabs button,#member{color:var(--ink)}
+header #collapse svg{background:none;box-shadow:none;color:var(--muted)}
+#member,#foot #member{background:var(--surface);color:var(--deep)}
+#foot,#recent{border-color:var(--edge)}
+header button:hover,#foot button:hover,header #mobileTransfer:hover,#recent button:hover{background:var(--surface);color:var(--deep)}
+section,dialog,#chat,#ideas button,#cloudOptions,#finder,#userPanel,#helpBox,#styles button,#checks .finding,#tabs .chosen{background:var(--surface);border-color:var(--edge);color:var(--ink)}
+#chat{box-shadow:0 14px 40px #3736660e,0 3px 6px #37366608}
+#chat:focus-within{border-color:#9288eb;box-shadow:0 0 0 3px #8274ed16,0 12px 32px #453b9614}
+#ideas button{box-shadow:0 4px 14px #31376808}
+#ideas button:hover,#matches button:hover{border-color:var(--accent);background:var(--tint)}
+#ideas button:first-child svg,#conversation .answer:before,#tabs .chosen,b,#feedback,#comparison,#errors{color:var(--accent)}
+#ideas button:nth-child(2) svg{color:#3975d1}
+#ideas button:last-child svg{color:#c06449}
+button,select,#toolbar #attach,#toolbar #engine,#badge,#conversation .mine,article,#cloudOptions #prefTabs .on,#styles button[aria-pressed=true],#photoCard,#matches button{color:var(--deep);background:var(--tint)}
+button:hover,select:hover{background:#d8d8fc;color:#282672}
+#toolbar .primary:hover,header #newChat:hover,button.primary:hover{background:#4139b3;color:#fff}
+#styles button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#conversation .sourceNote,#conversation .steps{background:var(--tint);border-color:var(--accent)}
+#conversation .answer{background:transparent}
+#question{background:none;color:var(--ink)}
+input,textarea,#values th,#cloudOptions input{color:var(--ink);background:var(--base);border-color:var(--edge)}
+small,#recent button small,#welcome p,#hint,#legend,.prefPage p,.uBody p,#cloudOptions #prefTabs button,#photoHelp,#modeLabel,th,#finder .sTitle button,#cloudOptions .sTitle button{color:var(--muted)}
+#question::placeholder{color:var(--muted)}
+.dark tr:hover{background:var(--tint)}
+.dark #msg,.dark #warnings,.dark #ocrNote,.dark #authError{color:#ffbb88}
+.dark #sheet .bad{background:#623922}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:#d8d2ff;color:#23204d}
+body{--accent:#282828;--deep:#262626;--ink:#202020;--muted:#656565;--edge:#e6e6e6;--surface:#fff;--base:#fff;--tint:#f2f2f2}
+body.dark{--accent:#eee;--deep:#eee;--ink:#ededed;--muted:#b2b2b2;--edge:#414141;--surface:#242424;--base:#202020;--tint:#333}
+#room,.dark #room{background:var(--base)}
+header{background:#f8f8f8;border-color:#eee}
+.dark header{background:#181818}
+header #newChat,header #newChat:hover,#foot #member{box-shadow:none;background:var(--tint);color:var(--ink)}
+header #newChat{background:#ebebeb;font-weight:500}
+.dark header #newChat{background:#333}
+#toolbar .primary,#toolbar .primary:hover,button.primary,button.primary:hover{color:var(--base);background:var(--ink);box-shadow:none}
+.brand svg,#welcome svg{background:var(--ink);color:var(--surface);box-shadow:none}
+#welcome svg{height:42px;width:42px;border-radius:13px;padding:7px}
+#welcome h1{font-size:clamp(25px,3vw,32px);font-weight:600}
+#chat,#chat:focus-within{border:1px solid var(--edge);box-shadow:0 3px 12px #0000000a}
+#chat:focus-within{border-color:#bababa}
+#ideas button,#ideas button:hover{box-shadow:none;border-color:var(--edge)}
+#ideas button svg,#ideas button:nth-child(n) svg,#recent button:hover,#foot button:hover,#mobileTransfer:hover,#badge{color:var(--muted)}
+#ideas button:hover,button:hover,select:hover{background:var(--tint);color:var(--ink)}
+#badge,#toolbar #engine{background:transparent}
+#foot,#recent{border-color:var(--edge)}
+#topbar{border-color:transparent}
+#conversation .mine{background:var(--tint)}
+#question:focus-visible{outline:none}
+::selection{background:#dadada;color:#191919}

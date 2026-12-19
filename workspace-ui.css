@@ -1,0 +1,43 @@
+header{width:242px;background:#f6f7f9;padding:20px 14px 12px;gap:3px;border-color:#edf0f3;z-index:10}
+main{margin-left:242px}
+.brand{margin:2px 7px 24px;font-size:18px;white-space:nowrap}
+#collapse{width:auto;margin-left:auto;padding:6px}
+#collapse span{display:none}
+header button,#foot button,header #mobileTransfer{display:flex;align-items:center;gap:12px;border-radius:10px;padding:11px 13px;color:#37475a;background:transparent}
+header button:hover,#foot button:hover,header #mobileTransfer:hover{background:#e9eef0}
+header #newChat{background:#e0f1ed;color:#106858;border:0;box-shadow:none}
+#recent{padding-top:14px;margin-top:14px;border-top:1px solid #e5e8eb;flex:1}
+#recent button{display:flex;justify-content:space-between;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:13px}
+#recent button small{padding:0;white-space:nowrap;color:#81909b}
+#foot{border-top:1px solid #e3e7eb;padding:8px 0 max(6px,env(safe-area-inset-bottom))}
+#cloudSettings{font-weight:600}
+#shade{display:none}
+#topbar{min-height:60px}
+#topbar button{font-size:13px}
+#room{background:radial-gradient(ellipse at 48% 34%,#f3f9f8,white 61%)}
+#cloudOptions,#finder{border:none;border-radius:20px;width:min(650px,94vw);padding:0;color:#243549;box-shadow:0 24px 100px #16284226;max-height:85dvh}
+#finder::backdrop,#cloudOptions::backdrop{background:#172a3e55;backdrop-filter:blur(3px)}
+.sTitle{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid #e9edf1;font-size:18px;font-weight:650}
+.sTitle button,#cloudOptions .sTitle button{background:none;margin:0;font-size:23px;line-height:1;padding:6px}
+#prefBody{display:grid;grid-template-columns:155px 1fr;min-height:345px}
+#prefTabs{background:#f6f8fa;padding:15px 10px}
+#cloudOptions #prefTabs button{display:block;width:100%;margin:3px 0;text-align:left;background:none;color:#41556a}
+#cloudOptions #prefTabs .on{background:#dff1ed;color:#05675a;font-weight:600}
+.prefPage{padding:22px 26px}
+.prefPage h3{font-size:15px;margin:16px 0 5px}
+.prefPage h3:first-child{margin-top:0}
+.prefPage p{color:#596e81}
+#eraseLocal{color:#a93837;background:#fff1ef}
+#finder input{margin:18px 5%;width:90%;padding:13px}
+#matches{padding:0 5% 20px;max-height:55vh;overflow:auto}
+#matches button{width:100%;text-align:left;background:#f4f7f8;overflow-wrap:anywhere}
+#matches button:hover{background:#e2f2ef}
+@media(min-width:901px){header{display:flex}#menu{display:none}body.compact header{width:70px;padding:16px 9px}body.compact main{margin-left:70px}.compact header button span,.compact #recent,.compact .brand>svg{display:none}.compact .brand{font-size:0;gap:0}.compact #collapse{margin:auto}.compact header button{justify-content:center}}
+@media(max-width:900px){main{margin:0}header{display:none}.menuOpen header{display:flex;top:0;z-index:12;width:min(285px,86vw)}.menuOpen #shade{display:block;position:fixed;inset:0;background:#11263a55;z-index:11;margin:0;border-radius:0}#menu{display:block}#collapse{display:none}}
+@media(max-width:600px){#prefBody{display:block}#prefTabs{display:flex;padding:6px;overflow:auto}#cloudOptions #prefTabs button{white-space:nowrap;text-align:center;font-size:12px;padding:8px 5px}.prefPage{padding:18px}.sTitle{padding:10px 15px}#cloudOptions select{width:100%}}
+
+header button span{color:inherit;margin:0}
+header #mobileTransfer{order:0}
+header #collapse svg{background:none;color:#647684;padding:1px;width:21px;height:21px;border-radius:0}
+#foot button:hover,#recent button:hover{color:#086859}
+#prefTabs .on{font-weight:600}

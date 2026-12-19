@@ -1,0 +1,373 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验有据 · 分析工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#152e40;font:15px/1.65 system-ui}header{background:#112f42;color:white;padding:18px 6%;display:flex;align-items:center;gap:20px}strong{font-size:21px}small{color:#617786}header span{margin-left:auto;color:#99e4d0}main{width:min(1160px,92%);margin:32px auto}h1{margin:0;font-size:29px}h2{font-size:18px;margin:0 0 14px}section{background:white;padding:22px;border:1px solid #dde6eb;border-radius:16px;min-width:0}.grid{display:grid;grid-template-columns:36% 1fr;gap:18px;margin:18px 0}button,label.file,select{display:inline-block;background:#e9f2f3;color:#13505c;border:0;border-radius:8px;font:inherit;padding:7px 12px;cursor:pointer;margin:4px 2px}button:hover,label.file:hover{background:#cee9e6}.primary{background:#047969;color:white}.primary:hover{background:#006357}textarea{display:block;width:100%;border:1px solid #cedde4;border-radius:9px;padding:12px;font:15px/1.65 Consolas,monospace;margin:12px 0;background:#fafcfd}#metrics{display:flex;gap:10px;flex-wrap:wrap}article{flex:1;background:#edf6f5;padding:12px;border-radius:9px}b{display:block;font-size:21px;color:#076e63}svg{width:100%}#msg,#checks{white-space:pre-wrap;color:#985107}table{border-collapse:collapse;width:100%;text-align:right;font-size:13px}td,th{padding:5px;border-bottom:1px solid #eee}summary{cursor:pointer}button:disabled{opacity:.45;cursor:default}@media(max-width:780px){.grid{grid-template-columns:1fr}header{font-size:12px}}
+input[type=number]{width:105px;padding:9px;border:1px solid #ccdce3;border-radius:7px}#comparison,#errors{white-space:pre-wrap;color:#05695e}#tools{margin-bottom:18px}#snapshot{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0}#summary{overflow:auto}th{color:#637987}tr:hover{background:#eff7f6}#assistant,#custom{margin-bottom:18px}#assistant{border-top:3px solid #008275}form{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}form input{flex:1;min-width:140px;border:1px solid #bccfd7;border-radius:9px;padding:10px;font:inherit}#conversation,#values{max-height:235px;overflow:auto}#conversation div{white-space:pre-wrap;padding:12px;background:#edf6f5;margin-bottom:6px;border-radius:10px;overflow-wrap:anywhere}#feedback{color:#065e5a;overflow-wrap:anywhere}#values th{position:sticky;top:0;background:white}nav a{display:inline-block;padding:6px 12px;color:#09665d;text-decoration:none;background:white;border-radius:7px;margin:8px 6px 0 0}nav a:hover{background:#d9f0eb}section{scroll-margin:15px}</style><link rel="stylesheet" href="style.css">
+<header><strong>∿　实验有据</strong> LabEvidence <span>● 离线工作台</span></header>
+<main><h1>伏安法测电阻</h1><small>01 录入测量值　 /　 02 拟合与复算　 /　 03 生成并核验草稿</small>
+<nav><a href="#assistant">实验助手</a><a href="#custom">公式计算</a><a href="#tools">统计对比</a><a href="#writing">报告核验</a></nav><div id=snapshot><button id=store>保存到本机</button><button id=restore>恢复上次保存</button><button id=clear>清除存档</button><small id=notice>仅保存在当前浏览器，刷新前请手动保存</small></div><div class="grid"><section><h2>测量数据</h2><label class="file">导入 Excel / CSV<input hidden type=file id=file accept=".csv,.xlsx"></label><button id=sample>载入 20 点样例</button>
+<textarea id=data rows=9 placeholder="粘贴 Excel 两列，电流在前、电压在后"></textarea>
+<small>XLSX 单表，导入后可选列。支持逗号或制表符。样例为合成数据，可直接编辑。</small><p>电流<select id=amp><option value="">选择</option><option>mA</option><option>A</option></select> 电压<select id=volt><option value="">选择</option><option>V</option><option>mV</option></select></p>
+<label><input type=checkbox id=zero> 强制过原点</label><p>参考电阻 Ω <input type=number min=0 id=ref placeholder="选填" step=any></p><div id=errors></div><p id=msg></p><button class=primary id=run>确认并计算 →</button></section>
+<section><h2>拟合结果　<small id=status>等待计算</small></h2><div id=metrics></div><div id=plot></div><p id=info></p><details><summary>查看逐行计算依据</summary><div style="overflow:auto" id=rows></div></details><button id=csv>处理表 CSV</button><button id=svg>拟合图 SVG</button></section></div>
+<section id=assistant>
+<h2>实验助手　<small>本地指令 · 无需联网</small></h2>
+<div id=conversation role=log aria-live=polite></div>
+<div id=options><button>解释斜率</button><button>比较异常点</button><button>计算功率</button><button>核验报告</button></div>
+<form id=chat><input id=question required maxlength=210 placeholder="试试：比较第 16 行，或计算 U^2" aria-label="实验指令"><button class=primary>执行</button></form>
+</section>
+<section id=custom><h2>自定义计算列</h2><small>U 代表电压 (V)，I 代表电流 (A)。计算列会加入处理表 CSV，不影响拟合。</small>
+<form id=math><input id=expression maxlength=200 placeholder="例如 U/I 或 U*I" aria-label="自定义公式"><button class=primary>计算并添加</button><button type=button id=removeColumn>移除</button></form>
+<div id=feedback role=status></div><div id=values></div></section><section id=tools><h2>测量统计与异常点对比</h2><div id=summary></div><p>原始行号 <select id=line></select><button id=compare disabled>预览排除此行</button> <small>默认选中残差绝对值最大的点。预览不改变正式结果。</small></p><div id=comparison></div></section><section id=writing><h2>实验报告　<small>Markdown · 本地模板与规则核验</small></h2><select id=chapter aria-label="报告章节"><option>全部章节</option><option>实验目的</option><option>实验条件</option><option>数据处理</option><option>误差分析</option><option>实验结论</option></select><button id=draft>生成或更新</button><button id=verify class=primary>核验报告</button><button id=save>导出 Markdown</button>
+<textarea id=report rows=15 placeholder="粘贴报告或生成草稿。支持核对拟合电阻、斜率、截距、图号及拟合趋势。"></textarea><div id=checks></div></section></main>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>Number(n.toPrecision(8)),sample=()=>['电流(mA),电压(V)',...Array.from({length:20},(_,i)=>[5*i+5,(.5*i+.51+Math.sin(i)*.008+(i===14?.4:0)).toFixed(3)])].join('\n')
+function fit(text,a,v,z){
+if(text.split('\n').length>5001)throw Error('最多支持 5000 组测量');if(!a||!v)throw Error('请确认电流和电压单位')
+let p=[],seen=new Set,w=[]
+text.split(/\r?\n/).forEach((s,i)=>{
+if(!s.trim())return;if(!i&&/电流|current|^I\b/i.test(s)){const c=s.split(/[,，\t]/);if(c.length!==2||!/电流|current|^I\b/i.test(c[0])||!/电压|voltage|^U\b/i.test(c[1]))throw Error('表头顺序应为电流、电压');return}
+let c=s.trimEnd().split(/[,，\t]/).map(t=>t.trim())
+if(c.length!==2||c.some(t=>!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(t)||!Number.isFinite(+t)))throw Error('第 '+(i+1)+' 行需要两个有效数字')
+let x=c[0]/(a==='A'?1:1000),y=c[1]/(v==='V'?1:1000)
+if(seen.has(x+','+y))w.push('第 '+(i+1)+' 行重复，已保留')
+seen.add(x+','+y);p.push({line:i+1,x,y})
+})
+let n=p.length,sum=f=>p.reduce((t,r)=>t+f(r),0),X=sum(r=>r.x)/n,Y=sum(r=>r.y)/n
+if(n<3||p.every(r=>r.x===p[0].x))throw Error('需要至少三组数据和两个不同电流值')
+let R=sum(r=>z?r.x*r.y:(r.x-X)*(r.y-Y))/sum(r=>(r.x-(z?0:X))**2),b=z?0:Y-R*X
+p.forEach(r=>{r.pred=R*r.x+b;r.e=r.y-r.pred})
+let E=sum(r=>r.e**2),T=sum(r=>(r.y-Y)**2),rm=Math.sqrt(E/n)
+if(![R,b,E,T].every(Number.isFinite))throw Error('数据超出计算范围')
+p.filter(r=>Math.abs(r.e)>Math.max(1e-12,3*rm)).forEach(r=>w.push('第 '+r.line+' 行残差超过 3 倍 RMSE，请复查，已保留'))
+return {R,b,p,rm,w,q:T&&!p.every(r=>r.y===p[0].y)?fmt(1-E/T):'不可用'}
+}
+function chart({p,R,b}){
+let x=p.map(r=>r.x),y=p.flatMap(r=>[r.y,r.pred]),l=Math.min(...x),h=Math.max(...x),u=Math.max(...y),d=Math.min(...y)
+if(u===d){u++;d--}
+let X=t=>85+490*(t-l)/(h-l),Y=t=>255-205*(t-d)/(u-d)
+return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 310" font-size="13" fill="#395367"><rect width="620" height="310" fill="white"/><text x="15" y="23">电压 U (V)</text><text x="230" y="23">图 1　伏安特性 · 测量点与拟合线</text>'+
+Array.from({length:6},(_,i)=>'<path stroke="#dce7ed" d="M85 '+(255-i*41)+'h490"/><text text-anchor="end" x="77" y="'+(260-i*41)+'">'+(d+(u-d)*i/5).toPrecision(4)+'</text><text text-anchor="middle" x="'+(85+98*i)+'" y="276">'+(l+(h-l)*i/5).toPrecision(3)+'</text>').join('')+
+'<text x="300" y="303">电流 I (A)</text><path stroke="#e37d36" stroke-width="2" d="M85 '+Y(R*l+b)+'L575 '+Y(R*h+b)+'"/>'+p.map(r=>'<circle fill="#007c72" cx="'+X(r.x)+'" cy="'+Y(r.y)+'" r="4"><title>原始行 '+r.line+' · '+r.y+' V</title></circle>').join('')+'</svg>'
+}
+function check(text,m){
+let out=[]
+text.split('\n').forEach((s,i)=>{
+const add=t=>out.push('第 '+(i+1)+' 行「'+s+'」 '+t)
+for(let [,k,t,a] of s.matchAll(/(拟合电阻|斜率|截距|测得电阻|电阻值)\s*[为是=:：]?\s*([-+]?\d+\.?\d*(?:e[-+]?\d+)?)\s*(kΩ|Ω|mV|V|欧姆)/gi)){
+let B=k==='截距',f=a==='kΩ'?1000:a==='mV'?.001:1,e=B?m.b:m.R
+add(B!==a.endsWith('V')?'单位错误':(Math.abs(t*f-e)<1e-7*Math.max(1,Math.abs(e))?'一致':'计算错误')+' · '+k+' '+fmt(e)+(B?' V':' Ω')+'，见逐行计算依据')
+}
+for(let [,j] of s.matchAll(/图\s*(\d+)/g))add(+j===1?'图号存在':'依据不足，只有图 1')
+if(/拟合线下降/.test(s))add(m.R>=0?'与数据矛盾，斜率非负':'趋势一致')
+})
+return out.join('\n')+'\n仅核验以上匹配项，其余内容暂时无法判断。'
+}
+function stats(values){
+ const a=[...values].sort((a,b)=>a-b),n=a.length,mean=a.reduce((x,y)=>x+y,0)/n
+ const variance=a.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)
+ return [n,mean,(a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2,a[0],a[n-1],a[n-1]-a[0],variance,Math.sqrt(variance)]
+}
+function errors(R,t){
+ if(!t.trim())return ''
+ const r=Number(t)
+ if(!Number.isFinite(r)||r<0)throw Error('请填写非负参考值')
+ const d=Math.abs(R-r)
+ return '参考电阻 '+r+' Ω · 绝对误差 '+fmt(d)+' Ω · 相对误差 '+(r===0?'不可用':fmt(100*d/r)+'%')
+}
+function preview(line){
+ const text=activeData().split('\n').map((s,i)=>i+1===line?'':s).join('\n')
+ return fit(text,$('amp').value,$('volt').value,$('zero').checked)
+}
+function formula(source,U,I){
+ if(!source.trim()||source.length>200)throw Error('公式长度应为 1–200 个字符')
+ const tokens=source.match(/\d+(?:\.\d*)?|\.\d+|[^\s]/g)
+ let i=0
+ function atom(d){
+  if(d>10)throw Error('括号最多 10 层')
+  let t=tokens[i++],r
+  if(t==='('){
+   r=expr(d+1)
+   if(tokens[i++]!==')')throw Error('缺少右括号')
+  }else if(t==='U')r=[U,1,0]
+  else if(t==='I')r=[I,0,1]
+  else if(Number.isFinite(Number(t)))r=[Number(t),0,0]
+  else throw Error('仅支持 U、I、数字、括号和 + − * / ^')
+  if(tokens[i]==='^'){
+   i++
+   let sign=tokens[i]==='-'?(i++,-1):1
+   if(!/^[0-6]$/.test(tokens[i]))throw Error('指数必须是 −6 到 6 的整数')
+   let n=sign*Number(tokens[i++])
+   r=[r[0]**n,r[1]*n,r[2]*n]
+  }
+  return r
+ }
+ function product(d){
+  function factor(){
+   let neg=tokens[i]==='-'
+   if(neg)i++
+   let a=atom(d)
+   if(neg)a[0]*=-1
+   return a
+  }
+  let a=factor()
+  while(['*','/'].includes(tokens[i])){
+   const k=tokens[i++]==='*'?1:-1,b=factor()
+   a=[!Number.isFinite(b[0])||k<0&&b[0]===0?NaN:k===1?a[0]*b[0]:a[0]/b[0],a[1]+k*b[1],a[2]+k*b[2]]
+  }
+  return a
+ }
+ function expr(d){
+  let a=product(d)
+  while(['+','-'].includes(tokens[i])){
+   let k=tokens[i++]==='+'?1:-1,b=product(d)
+   if(a[1]!==b[1]||a[2]!==b[2])throw Error('相加减的量必须具有相同单位')
+   a[0]+=k*b[0]
+  }
+  return a
+ }
+ const [value,v,a]=expr(0)
+ if(i!==tokens.length)throw Error('请检查括号及运算符，例如 U*I')
+ const unit=({'1,-1':'Ω','1,1':'W','1,0':'V','0,1':'A','0,0':'无量纲'})[[v,a]]||'V^'+v+' A^'+a
+ return {value:Number.isFinite(value)?value:null,unit}
+}
+let m,table,raw
+let extra=null
+function dropColumn(){
+ extra=null
+ $('values').replaceChildren()
+ $('feedback').textContent=''
+}
+$('expression').oninput=dropColumn
+$('removeColumn').onclick=()=>{dropColumn();$('expression').value=''}
+function calculate(){
+ dropColumn()
+ try{
+  if(!m||$('csv').disabled)throw Error('请先确认并计算测量数据')
+  const s=$('expression').value.trim()
+  const results=m.p.map(r=>formula(s,r.y,r.x))
+  const invalid=results.filter(r=>r.value===null).length
+  const unit=results[0].unit
+  extra=['公式 '+s.replace(/\s/g,'')+' ('+unit+')',...results.map(r=>r.value??'不可用')]
+  $('feedback').textContent='已添加 '+s+'（'+unit+'），共 '+results.length+' 行。'+(invalid?invalid+' 行除零或溢出，请核对。':'')
+  $('values').innerHTML='<table><tr><th>源行</th><th>U (V)</th><th>I (A)</th><th>结果 ('+unit+')</th></tr>'+m.p.map((r,i)=>'<tr><td>'+r.line+'</td><td>'+r.y+'</td><td>'+r.x+'</td><td>'+(results[i].value===null?'不可用':fmt(results[i].value))+'</td></tr>').join('')+'</table>'
+ }catch(e){$('feedback').textContent=e.message}
+ return $('feedback').textContent
+}
+$('math').onsubmit=e=>{e.preventDefault();calculate()}
+function respond(q){
+ if(!m||$('csv').disabled)return '请先检查数据和单位，再点「确认并计算」。'
+ if(/^(解释斜率|电阻是多少|斜率)$/.test(q))return '横轴电流 I，纵轴电压 U。按 U = RI + b，电流每增加 1 A，拟合电压变化 '+fmt(m.R)+' V，因此斜率为 '+fmt(m.R)+' Ω。共使用 '+m.p.length+' 组数据。'
+ if(q==='核验报告'){
+  if(!$('report').value.trim())return '请先生成或粘贴草稿。'
+  $('verify').click();return $('checks').textContent.slice(0,600)
+ }
+ const match=q.match(/^比较第\s*(\d+)\s*行$/)
+ if(match||q==='比较异常点'){
+  const point=match?m.p.find(r=>r.line===Number(match[1])):m.p.reduce((a,b)=>Math.abs(a.e)>Math.abs(b.e)?a:b)
+  if(!point)return '找不到该测量行，行号包含表头。'
+  $('line').value=point.line;$('compare').click()
+  return $('comparison').textContent
+ }
+ if(q.startsWith('计算')){
+  const t=q.slice(2).trim()
+  $('expression').value=t==='功率'?'U*I':t==='电阻'?'U/I':t
+  return calculate()
+ }
+ return '支持「解释斜率」「比较异常点」「比较第 3 行」「计算 U/I」「核验报告」。其他问题暂不支持。'
+}
+$('chat').onsubmit=e=>{
+ e.preventDefault()
+ const q=$('question').value.trim()
+ if(!q)return
+ const div=document.createElement('div')
+ div.textContent='你 · '+q+'\n'+respond(q)
+ $('conversation').prepend(div)
+ if($('conversation').children.length>6)$('conversation').lastChild.remove()
+ $('conversation').scrollTop=0
+ $('question').value=''
+}
+$('options').onclick=e=>{
+ if(e.target.tagName==='BUTTON'){$('question').value=e.target.textContent;$('chat').requestSubmit()}
+}
+
+$('compare').onclick=()=>{
+ try{
+ const n=+$('line').value,c=preview(n)
+ const desc=t=>t.p.length+' 点　R = '+fmt(t.R)+' Ω　R² = '+t.q+'　RMSE = '+fmt(t.rm)+' V'
+ $('comparison').textContent='全部测量　'+desc(m)+'\n排除第 '+n+' 行　'+desc(c)+'\n电阻变化 '+fmt(c.R-m.R)+' Ω。请先核对原始记录，拟合改善不能作为删除依据。'
+ }catch(e){$('comparison').textContent='无法比较，'+e.message}
+}
+$('line').onchange=()=>$('comparison').textContent=''
+const fields=['data','amp','volt','zero','ref','report'],key='labEvidence.v1'
+function local(action){
+ try{
+ if(action==='clear'){
+ if(!confirm('清除本机存档？当前页面保留。'))return
+ localStorage.removeItem(key);$('notice').textContent='本机存档已清除';return
+ }
+ if(action==='store'){
+ if(localStorage.getItem(key)&&!confirm('覆盖之前保存的实验和报告？'))return
+ const record=fields.map(k=>k==='zero'?$(k).checked:$(k).value)
+ localStorage.setItem(key,JSON.stringify(record));$('notice').textContent='已保存 '+new Date().toLocaleTimeString();return
+ }
+ const saved=JSON.parse(localStorage.getItem(key))
+ if(!saved){$('notice').textContent='没有找到本机存档';return}
+ if(!confirm('恢复将替换当前数据和报告，继续吗？'))return
+ fields.forEach((k,i)=>$(k)[k==='zero'?'checked':'value']=saved[i])
+ reset();$('notice').textContent='已恢复，请重新确认计算'
+ }catch(e){$('notice').textContent='无法访问存档，请检查浏览器权限或容量'}
+}
+for(const id of ['store','restore','clear'])$(id).onclick=()=>local(id)
+$('ref').oninput=reset
+
+function reset(){dropColumn();
+$('compare').disabled=true;for(let k of ['comparison','line','errors','summary'])$(k).textContent='';m=null;for(let k of ['metrics','plot','rows','info','msg'])$(k).textContent=''
+$('status').textContent='待确认';$('checks').textContent=$('report').value?'数据或配置变更，请重算并复核原稿。':''
+for(let k of ['save','csv','svg','draft','verify'])$(k).disabled=true
+}
+function units(){
+reset();let [a,v]=$('data').value.split('\n')[0].split(/[,，\t]/)
+$('amp').value=a.match(/(?:[(（/]|^I_)(mA|A)/)?.[1]||''
+$('volt').value=v?.match(/(?:[(（/]|^U_)(mV|V)/)?.[1]||''
+}
+$('data').oninput=units
+for(let k of ['amp','volt','zero'])$(k).onchange=reset
+$('sample').onclick=()=>{if(!$('data').value||confirm('替换当前表格为样例？')){$('data').value=sample();units();source()}}
+async function excel(file){
+ const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer)
+ const word=i=>v.getUint16(i,true),num=i=>v.getUint32(i,true),dec=new TextDecoder('utf-8',{fatal:true})
+ function fail(msg='无法读取 XLSX，请另存为标准工作簿'){throw Error(msg)}
+ let end=bytes.length-22
+ while(end>=0&&num(end)!==0x06054b50)end--
+ if(end<0||word(end+10)>512)fail()
+ let off=num(end+16),total=0,files=new Map()
+ for(let i=0;i<word(end+10);i++){
+  if(num(off)!==0x02014b50)fail()
+  const size=num(off+24),compressed=num(off+20),method=word(off+10),len=word(off+28),pos=num(off+42)
+  const name=dec.decode(bytes.slice(off+46,off+46+len))
+  if(/vbaProject|externalLinks/i.test(name))fail('不支持宏或外部链接')
+  total+=size
+  if(total>30000000||files.has(name)||word(off+8)&1)fail()
+  files.set(name,{size,compressed,method,pos,crc:num(off+16)})
+  off+=46+len+word(off+30)+word(off+32)
+ }
+ async function xml(name){
+  if(!files.has(name))fail()
+  const {size,compressed,method,pos,crc}=files.get(name)
+  if(num(pos)!==0x04034b50||![0,8].includes(method)||size>8000000)fail()
+  const start=pos+30+word(pos+26)+word(pos+28)
+  let stream=new Blob([bytes.slice(start,start+compressed)]).stream()
+  if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'))
+  const reader=stream.getReader(),data=new Uint8Array(size)
+  let at=0
+  while(true){
+   const {done,value}=await reader.read()
+   if(done)break
+   if(at+value.length>size){await reader.cancel();fail()}
+   data.set(value,at);at+=value.length
+  }
+  let hash=-1
+  for(const b of data){hash^=b;for(let j=0;j<8;j++)hash=(hash>>>1)^((hash&1)?0xedb88320:0)}
+  if(at!==size||(~hash>>>0)!==crc)fail()
+  const text=dec.decode(data)
+  if(/<!DOCTYPE/i.test(text))fail()
+  const doc=new DOMParser().parseFromString(text,'application/xml')
+  if(doc.querySelector('parsererror'))fail()
+  return doc
+ }
+ const all=(doc,k)=>Array.from(doc.getElementsByTagNameNS('*',k))
+ const sheets=all(await xml('xl/workbook.xml'),'sheet')
+ if(sheets.length!==1)fail('仅支持一个工作表，请将目标表单独另存')
+ const id=sheets[0].getAttribute('r:id')
+ const target=all(await xml('xl/_rels/workbook.xml.rels'),'Relationship').find(x=>x.getAttribute('Id')===id)?.getAttribute('Target')
+ if(!target)fail()
+ const sheet=await xml(target.startsWith('/')?target.slice(1):'xl/'+target)
+ const strings=files.has('xl/sharedStrings.xml')?all(await xml('xl/sharedStrings.xml'),'si').map(x=>x.textContent):[]
+ const rows=[]
+ for(const c of all(sheet,'c')){
+  const addr=c.getAttribute('r'),t=c.getAttribute('t')
+  if(all(c,'f').length)fail(addr+' 含公式，请先粘贴为值')
+  let val=t==='inlineStr'?c.textContent:all(c,'v')[0]?.textContent
+  if(!val)continue
+  if(t==='s')val=strings[Number(val)]
+  else if(t&&!['n','inlineStr','str'].includes(t))fail(addr+' 类型不支持')
+  const match=/^([A-Z])([1-9]\d*)$/.exec(addr)
+  if(!match||+match[2]>5001)fail('支持 A 至 Z 列，最多 5000 组')
+  if(val==null||/[\n\r\t,，]/.test(val)||val.length>128)fail(addr+' 内容异常')
+  const row=rows[+match[2]-1]??=['','']
+  row[match[1].charCodeAt(0)-65]=val.trim()
+ }
+ if(!rows.length)fail('工作表为空')
+ return rows.map(r=>r.join('\t')).join('\n')
+}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value=''
+ if(!f)return
+ if(f.size>5000000)return alert('文件超过 5 MB')
+ try{
+  const text=/\.xlsx$/i.test(f.name)?await excel(f):await f.text()
+  if($('data').value!==sample()&&!confirm('替换当前测量表？报告原文将保留。'))return
+  $('data').value=text;units();source()
+  $('notice').textContent='已导入 '+f.name+'，请确认单位并计算'
+ }catch(err){alert('导入失败，当前表格保持不变。'+err.message)}
+}
+$('run').onclick=()=>{
+reset()
+try{
+const originalHeader=$('data').value.split('\n')[0].split(/[,，\t]/);if([['amp',/[(（/](mA|A)/],['volt',/[(（/](mV|V)/]].some(([key,re],i)=>{const unit=originalHeader[i]?.match(re)?.[1];return unit&&unit!==$(key).value})&&!confirm('选择的单位与表头冲突，确认使用手选单位？'))return;
+m=fit(activeData(),$('amp').value,$('volt').value,$('zero').checked)
+let {R,b,q,p,rm,w}=m
+let err=errors(R,$('ref').value)
+$('errors').textContent=err
+$('summary').innerHTML='<table><tr>'+['变量','数量','均值','中位数','最小','最大','极差','样本方差','标准差'].map(t=>'<th>'+t+'</th>').join('')+'</tr>'+['x','y'].map((k,i)=>'<tr><td>'+(i?'U (V)':'I (A)')+'</td>'+stats(p.map(r=>r[k])).map(t=>'<td>'+fmt(t)+'</td>').join('')+'</tr>').join('')+'</table>'
+$('line').replaceChildren(...p.map(r=>new Option('第 '+r.line+' 行',r.line)))
+$('line').value=p.reduce((a,b)=>Math.abs(a.e)>Math.abs(b.e)?a:b).line
+$('compare').disabled=false
+$('msg').textContent=w.join('\n');$('status').textContent=p.length+' 组 · '+($('zero').checked?'过原点':'带截距')
+$('metrics').innerHTML=[['电阻 Ω',fmt(R)],['截距 V',fmt(b)],['R²',q]].map(([k,t])=>'<article>'+k+'<b>'+t+'</b></article>').join('')
+$('plot').innerHTML=chart(m)
+$('info').textContent='U = RI + b　·　RMSE = '+fmt(rm)+' V　·　中心化 R²'
+table=[['源行','I (A)','U (V)','预测 V','残差 V','R (Ω)','P (W)'],...p.map(r=>[r.line,r.x,r.y,r.pred,r.e,r.x?r.y/r.x:'—',r.x*r.y])]
+$('rows').innerHTML='<table>'+table.map(row=>'<tr>'+row.map(t=>'<td>'+(typeof t==='number'?fmt(t):t)+'</td>').join('')+'</tr>').join('')+'</table>'
+for(let k of ['csv','svg','draft','verify'])$(k).disabled=false
+}catch(e){$('msg').textContent=e.message}
+}
+$('report').oninput=()=>{$('save').disabled=true;$('checks').textContent='修改后请重新核验'}
+function sections(){
+ const kind=$('zero').checked?'过原点拟合，截距固定为零':'带截距最小二乘拟合'
+ return [
+ ['实验目的','根据电流与电压测量值估计电阻，检查线性模型与观测值的偏差。'],
+ ['实验条件','仪器、接线方式和实际操作：[请按实验记录填写]'],
+ ['数据处理','共 '+m.p.length+' 组。电流由 '+$('amp').value+' 统一为 A，电压由 '+$('volt').value+' 统一为 V。采用'+kind+'，模型 U = RI + b。','', '拟合电阻为 '+fmt(m.R)+' Ω','截距为 '+fmt(m.b)+' V','中心化 R² = '+m.q,'','![图 1 伏安特性](fit.svg)'],
+ ['误差分析','残差 = 实测电压 − 预测电压，RMSE = '+fmt(m.rm)+' V。',$('errors').textContent||'未提供参考电阻，无法计算相对误差。',...m.w,'误差来源：[请结合仪器与操作记录分析]'],
+ ['实验结论','在本次测量范围内，按'+kind+'得到的斜率为 '+fmt(m.R)+' Ω。接线修正与实验条件仍需结合实际记录判断。']
+ ]
+}
+$('draft').onclick=()=>{
+ const old=$('report').value,idx=$('chapter').selectedIndex-1
+ let next=old
+ for(const [i,s] of sections().entries()){
+  if(idx!==-1&&idx!==i)continue
+  const lines=next.split('\n'),title='## '+s[0],at=lines.findIndex(t=>t.trim()===title)
+  if(at===-1)next+=(next?'\n\n':'')+s.map((t,j)=>j?t:title).join('\n')
+  else{
+   let end=at+1
+   while(end<lines.length&&!/^#{1,2}\s/.test(lines[end]))end++
+   const block=[title,...s.slice(1)].join('\n')
+   if(lines.slice(at,end).join('\n').trim()===block)continue
+   if(!confirm('更新「'+s[0]+'」会替换本节手写内容。取消可保留此节。\n\n原文\n'+lines.slice(at,end).join('\n')+'\n\n新内容\n'+block))continue
+   lines.splice(at,end-at,block+(end<lines.length?'\n':''))
+   next=lines.join('\n')
+  }
+ }
+ if(next!==old){$('report').value=next;$('report').oninput()}
+}
+$('verify').onclick=()=>{$('checks').textContent=check($('report').value,m);$('save').disabled=false}
+function download(name,text){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('save').onclick=()=>download('草稿.md',$('report').value+'\n\n## 核验记录\n'+$('checks').textContent.split('\n').map(t=>'    '+t).join('\n'))
+$('csv').onclick=()=>download('分析.csv','\ufeff'+table.map((r,i)=>(extra?[...r,extra[i]]:r).join(',')).join('\n'))
+$('svg').onclick=()=>download('fit.svg',chart(m))
+$('data').value='';units()
+</script><script src="app.js"></script></html>
+
+

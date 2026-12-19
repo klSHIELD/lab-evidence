@@ -1,0 +1,13 @@
+node_modules/
+public-lab/
+teacher-demo/离线工作台.html
+.env*
+*.sqlite*
+*.db*
+*.pem
+*.key
+*.log
+*.gguf
+*.docx
+studio-*.png
+.DS_Store
