@@ -13,7 +13,9 @@ const test=async()=>{
   if(!sessionStorage.didGrid){
    await accept([new File(['时间(s),材料A(℃),材料B(℃),材料C(℃),样品\n0,80,70,90,A\n1,78,67,89,B\n2,76,64,88,C\n3,74,61,87,D'],jname)])
    const raw=JSON.stringify(latestBatch.jobs[0].rows)
-   document.querySelector('.uploadReply .mwOpen').click()
+   $('question').value='打开多组工作区'
+   await form.onsubmit({preventDefault(){}})
+   check($('gridLab')?.open,'chat launch')
    check(qa('.mwPlot path').length===6,'3 series '+q('.mwPlot')?.innerText)
    field('method',1)
    check(q('.mwNumbers').innerText.includes('-3'),'slopes')
@@ -54,7 +56,17 @@ const test=async()=>{
   }
   await refresh();$('versions').value=sessionStorage.didGrid;await $('reopen').onclick()
   await wait(250)
-  if(!$('gridLab'))document.querySelector('.mwLaunch').click()
+  const switchBtn=document.querySelector('.studioTabs .mwLaunch')
+  check(switchBtn?.getBoundingClientRect().width>0,'visible switch')
+  switchBtn.click()
+  check($('gridLab')?.open,'switch from single')
+  button('关闭').click();await wait(100)
+  check(!$('gridLab')&&switchBtn.isConnected,'return to single')
+  if(!$('gridLab')){
+   $('question').value='打开多组工作区'
+   await form.onsubmit({preventDefault(){}})
+   check($('gridLab')?.open,'restored chat launch')
+  }
   button('方案库').click()
   check(qa('.mwCard').length===2,'reload')
   button('打开方案').click()

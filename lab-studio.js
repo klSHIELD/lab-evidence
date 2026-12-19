@@ -134,7 +134,6 @@
  const heading=add(studio,'div','','studioHead'),pick=add(heading,'select')
  pick.ariaLabel='当前分析表'
  const mode=add(heading,'small')
- act(heading,'多列工作区',()=>openGridLab(current?.job),'mwLaunch')
  const assistant=act(heading,'收起助手',()=>{body.classList.toggle('hideAssistant');sync()})
  const tabs=add(studio,'div','','studioTabs'),mainPanel=add(studio,'div','','studioMain')
  const helper=add($('assistant'),'div','','studioHelper')
@@ -418,6 +417,8 @@
  function navigation(){
   tabs.replaceChildren()
   for(const [label,items] of Object.entries(groups))act(tabs,label,()=>go(items[0])).setAttribute('aria-pressed',String(items.includes(page)))
+  const switchMode=add(tabs,'span','','mwSwitch')
+  act(switchMode,'切换到多列',()=>openGridLab(current.job),'mwLaunch').title='使用当前测量表进入多列工作区，无需重新导入'
   if(page!=='完整检查'){
    const task=investigations.get(current.job)
    act(tabs,stillCurrent(task)?task.done?'检查记录':'检查进度':'完整检查',()=>stillCurrent(task)?go('完整检查'):investigate(),'runCheck')
@@ -519,11 +520,11 @@
   return point&&/解释|为什么|怎么回事|分析/.test(q)?'explain':''
  }
  /*TASK_RUNNER*/
- const toolMenu='为实验工作台选择工具。1 暂时拿掉选中点并解释对比前后影响，2 暂时拿掉偏离最大点并解释对比，3 解释选中点，4 找出并解释偏差最大点，5 查看残差分布，6 核验报告并解释冲突，7 查看拟合结果，8 黑白论文图预览，9 答辩练习，10 打开总览，11 综合检查（多步分析、排查和报告核验，单独使用）。'
+ const toolMenu='为实验工作台选择工具。1 暂时拿掉选中点并解释对比前后影响，2 暂时拿掉偏离最大点并解释对比，3 解释选中点，4 找出并解释偏差最大点，5 查看残差分布，6 核验报告并解释冲突，7 查看拟合结果，8 黑白论文图预览，9 答辩练习，10 打开总览，11 综合检查（多步分析、排查和报告核验，单独使用），12 打开多列工作区（多组数据、多条曲线同图、计算列和联合分析，单独使用）。'
  function intentPrompt(q){
   return toolMenu+'仅返回一个工具编号。普通知识问题、否定操作或需求不明时返回0和简短回答或追问。不能声称已经执行。用户请求：'+q
  }
- const toolLabels=['问答','试算排除选中点','试算排除最大偏差点','解释选中点','解释最大偏差点','残差图','报告核验','拟合结果','黑白出图','答辩练习','实验体检','完整检查']
+ const toolLabels=['问答','试算排除选中点','试算排除最大偏差点','解释选中点','解释最大偏差点','残差图','报告核验','拟合结果','黑白出图','答辩练习','实验体检','完整检查','多列工作区']
  async function dispatchIntent(q){
   const input=$('question'),engine=$('engine'),custom=engine.selectedIndex===1
   const notify=t=>revealChatReply(say(t))
@@ -535,7 +536,7 @@
   const {job,stamp,study}=current,batch=run,selected=index,originalFit=fit
   const rows=fit.rows,worst=rows.reduce((j,r,i)=>Math.abs(r[3])>Math.abs(rows[j][3])?i:j,0)
   const review=lastChecks.get(job)
-  const context=rows.length+' 个点，当前第 '+(index+1)+' 点，源行 '+(study.start+index)+'，实测、预测、残差 '+rows[index].slice(1,4).map(v=>fmt(v)).join('、')+'，绝对残差最大第 '+(worst+1)+' 点，拟合参数 a='+fmt(fit.a)+'，R²='+fit.q+(review?.stamp===stamp?'，报告冲突 '+review.review.findings.filter(f=>f.group==='error').length+' 项':'')
+  const context='原表 '+job.cols.length+' 列，当前单系列 '+rows.length+' 个点，当前第 '+(index+1)+' 点，源行 '+(study.start+index)+'，实测、预测、残差 '+rows[index].slice(1,4).map(v=>fmt(v)).join('、')+'，绝对残差最大第 '+(worst+1)+' 点，拟合参数 a='+fmt(fit.a)+'，R²='+fit.q+(review?.stamp===stamp?'，报告冲突 '+review.review.findings.filter(f=>f.group==='error').length+' 项':'')
   const config=custom?{key:$('secret').value.trim(),url:$('url').value,model:$('model').value,price:$('price').value}:{}
   if(custom&&(!config.key||!config.model.trim()))return notify('请在设置中填写 API Key 和模型名称，或切换到平台 AI。')
   const provider=custom?config.model+' · '+config.url+'（按服务商计费）':'平台 AI · 消耗 1 次额度'
@@ -553,9 +554,10 @@
    if(!valid())return notify('实验或选中点已变化，未执行旧请求。')
    const raw=String(result.answer||'').trim()
    if(/^0(?:\s|[：:])/.test(raw)&&raw.slice(2).trim())return notify('AI 参考 · 未调用工具\n'+raw.slice(2).trim())
-   const match=raw.match(/^(11|10|[1-9])[。.]?$/)
+   const match=raw.match(/^(12|11|10|[1-9])[。.]?$/)
    const execute=id=>{
     if(!valid())return notify('选中数据已变化，请重新提问。')
+    if(id===12)return launchGrid(job)
     if(id===11)return queueMicrotask(()=>investigate(q))
     executeRequest('',id,q)
    }
@@ -565,6 +567,7 @@
     const ids=plan?.tools
     if(Array.isArray(ids)&&ids.length<=3&&new Set(ids).size===ids.length&&ids.every(id=>Number.isInteger(id)&&id>=1&&id<toolLabels.length)){
      if(!ids.length&&typeof plan.answer==='string'&&plan.answer.trim())return notify('AI 参考 · 未调用工具\n'+plan.answer.trim())
+     if(ids.includes(12))return execute(12)
      if(ids.includes(11))return execute(11)
      if(ids.length){
       let target=q
@@ -584,7 +587,7 @@
    if(match&&custom&&!/不要|不想|不用|别|取消|不需要/.test(q))return execute(Number(match[1]))
    const card=say(match?'AI 建议使用「'+toolLabels[+match[1]]+'」，请确认。':'模型未能确定操作。你可以直接选工具，或只问模型。')
    if(match)act(card,'执行 '+toolLabels[+match[1]],()=>execute(+match[1]))
-   for(const id of [1,2,3,6])if(id!==Number(match?.[1]))act(card,toolLabels[id],()=>execute(id))
+   for(const id of [1,2,3,6,12])if(id!==Number(match?.[1]))act(card,toolLabels[id],()=>execute(id))
    act(card,'只问模型',()=>{
     if(!valid()||input.value.trim()||abortModel)return notify('请确认当前数据和输入框。')
     input.value=q;upstream(new Event('submit',{cancelable:true}))
@@ -665,8 +668,24 @@
   const note='源行 '+(study.start+index)+' 的实测值为 '+fmt(r[1])+'，预测为 '+fmt(r[2])+'，残差为 '+fmt(r[3])+'。仅靠这个偏差无法确定原因，请核对仪器读数、记录和实验条件。'
   reply(note,'残差图')
  }
+ function launchGrid(job){
+  if(!job?.card?.isConnected||!latestBatch?.jobs.includes(job)||staleTable())return say('数据已变化，请重新选择测量表。')
+  openGridLab(job)
+  say('已打开多列工作区 · '+job.name+' · '+job.cols.length+' 列。可在左侧勾选要比较的系列。')
+ }
  form.onsubmit=e=>{
   const q=$('question').value.trim()
+  if(!photo&&!uploadingLab&&/^(?:请|帮我|麻烦|给我|一下|直接|我要|想要|我想|打开|进入|切换到|查看|调出|显示|去|的|\s)*(?:多组|多列|多系列|多曲线)(?:数据|实验)?(?:工作区|工作台|分析台|绘图|同图|联合分析)(?:一下|吧|。|！|\s)*$/.test(q)){
+   e.preventDefault()
+   $('question').value='';say(q,true)
+   const jobs=latestBatch?.isConnected?latestBatch.jobs.filter(j=>j.cols.length>1):[]
+   if(!jobs.length)return say('请先上传至少包含两列的实验表。')
+   if(jobs.length===1)return launchGrid(jobs[0])
+   if(run===latestBatch&&jobs.includes(current?.job))return launchGrid(current.job)
+   const msg=say('请选择要打开的测量表。')
+   for(const j of jobs)act(msg,j.name,()=>launchGrid(j))
+   return
+  }
   const comprehensive=q.length<=240&&/(全面|完整|综合|一键|系统|整体|从头到尾).{0,8}(分析|检查|体检|排查|核查|核验)|实验体检|全套检查/.test(q)
   if(comprehensive&&!/取消|不要(?:完整|全面|综合)|停止|如何|怎么做|什么意思/.test(q)&&!uploadingLab&&!photo&&q.length<=240&&!/[\r\n\t]/.test(q)){
    e.preventDefault()

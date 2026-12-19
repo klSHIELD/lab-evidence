@@ -39,3 +39,8 @@
 #gridLab pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 #gridLab img{max-width:100%}
 @media(max-width:800px){#gridLab .mwLayout{display:block;overflow:auto}#gridLab .mwSide{border:0;max-height:35vh;border-bottom:1px solid var(--edge);margin-bottom:12px}#gridLab{padding:10px;font-size:13px}}
+
+#studio .studioTabs .mwLaunch{display:inline-flex;align-items:center;background:#215887;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;border-radius:8px;padding:7px 12px}
+#studio .mwSwitch{margin-left:6px}
+#studio .studioTabs .mwLaunch:hover{background:#17446b}
+@media(max-width:600px){#studio .mwSwitch{margin-left:0}#studio .studioTabs .mwLaunch{font-size:13px;padding:6px 8px}}
